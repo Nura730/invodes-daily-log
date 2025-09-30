@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>INVODES-Daily Log</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f5f5f5; }
+    .container { max-width:950px; margin:40px auto; background:#fff; padding:20px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+    h1, h2, h3 { text-align:center; }
+    form { display:flex; flex-direction:column; gap:12px; }
+    input, textarea, select {
+      padding:10px; border:1px solid #ccc; border-radius:6px; font-size:15px;
+    }
+    button {
+      padding:10px; border:none; border-radius:6px;
+      background:#007BFF; color:#fff; font-size:15px; cursor:pointer; transition:0.3s;
+    }
+    button:hover { background:#0056b3; }
+    .hidden { display:none; }
+    table { width:100%; border-collapse:collapse; margin-top:20px; }
+    th, td { border:1px solid #ddd; padding:8px; text-align:left; font-size:14px; }
+    th { background:#007BFF; color:white; }
+    .logout { float:right; background:#dc3545; }
+    .logout:hover { background:#a71d2a; }
+    canvas { max-width:100%; margin-top:25px; }
+    .status-present { color:white; background:green; padding:3px 6px; border-radius:5px; font-weight:bold; }
+    .status-absent { color:white; background:red; padding:3px 6px; border-radius:5px; font-weight:bold; }
+    .password-toggle { cursor:pointer; font-size:13px; color:#007BFF; margin-top:-8px; text-align:right; }
+    @media(max-width:600px){
+      .container{ margin:15px; padding:15px; }
+      table{ font-size:12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Daily Logs-INVODES</h1>
+
+    <!-- Login -->
+    <div id="login-section">
+      <h2>Login</h2>
+      <form id="login-form">
+        <input type="text" id="login-username" placeholder="Username" required>
+        <input type="password" id="login-password" placeholder="Password" required>
+        <div class="password-toggle" onclick="togglePassword()">Show Password</div>
+        <button type="submit">Login</button>
+      </form>
+      <p id="login-error" style="color:red;"></p>
+    </div>
+
+    <!-- User Dashboard -->
+    <div id="user-dashboard" class="hidden">
+      <button class="logout" onclick="logout()">Logout</button>
+      <h2>User Dashboard</h2>
+      <form id="work-form">
+        <input type="date" id="work-date" required>
+        <input type="number" id="work-hours" placeholder="Hours Worked" required>
+        <input type="text" id="work-title" placeholder="Task Title" required>
+        <textarea id="work-details" placeholder="Task Details" required></textarea>
+        <button type="submit">Submit Work Log</button>
+      </form>
+      <h3>Your Work Logs</h3>
+      <table id="user-log-table">
+        <thead>
+          <tr><th>Date</th><th>Hours</th><th>Title</th><th>Details</th><th>Status</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="admin-dashboard" class="hidden">
+      <button class="logout" onclick="logout()">Logout</button>
+      <h2>Admin Dashboard</h2>
+      <h3>Attendance Summary</h3>
+      <div id="attendance-summary"></div>
+      <h3>All Work Logs</h3>
+      <table id="admin-log-table">
+        <thead>
+          <tr><th>Timestamp</th><th>Username</th><th>Date</th><th>Hours</th><th>Title</th><th>Details</th><th>Status</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <canvas id="leaveChart"></canvas>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbylp0VlGEkotiGMo7dPSzqvUYSYlj4PtHXXZ0giexQxTEoE7vCI0hOp6OUPZkjzvU-z/exec"; // replace with your Google Apps Script URL
+    let currentUser = null;
+
+    // Toggle Password
+    function togglePassword() {
+      const passField = document.getElementById("login-password");
+      const toggle = document.querySelector(".password-toggle");
+      if (passField.type === "password") {
+        passField.type = "text";
+        toggle.textContent = "Hide Password";
+      } else {
+        passField.type = "password";
+        toggle.textContent = "Show Password";
+      }
+    }
+
+    // ---------- LOGIN ----------
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value.trim();
+
+      const res = await fetch(API_URL + "?type=users");
+      const users = await res.json();
+      const user = users.find(u => u.Username === username && u.Password === password);
+
+      if (!user) {
+        document.getElementById("login-error").textContent = "Invalid username or password";
+        return;
+      }
+
+      currentUser = user;
+      document.getElementById("login-section").classList.add("hidden");
+      if (user.Role === "admin") {
+        loadAdminDashboard();
+        document.getElementById("admin-dashboard").classList.remove("hidden");
+      } else {
+        loadUserDashboard();
+        document.getElementById("user-dashboard").classList.remove("hidden");
+      }
+    });
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("login-section").classList.remove("hidden");
+      document.getElementById("user-dashboard").classList.add("hidden");
+      document.getElementById("admin-dashboard").classList.add("hidden");
+    }
+document.getElementById("work-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const hours = document.getElementById("work-hours").value;
+  const title = document.getElementById("work-title").value;
+  const details = document.getElementById("work-details").value;
+
+  await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({ 
+      username: currentUser.Username,
+      hours,
+      title,
+      details
+    })
+  });
+
+  loadUserDashboard();
+  e.target.reset();
+});
+
+    // ---------- USER DASHBOARD ----------
+    document.getElementById("work-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const date = document.getElementById("work-date").value;
+      const hours = document.getElementById("work-hours").value;
+      const title = document.getElementById("work-title").value;
+      const details = document.getElementById("work-details").value;
+
+      await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ username: currentUser.Username, date, hours, title, details, status:"Present" })
+      });
+
+      loadUserDashboard();
+      e.target.reset();
+    });
+
+    async function loadUserDashboard() {
+      const res = await fetch(API_URL + "?type=logs");
+      const logs = await res.json();
+      const tbody = document.querySelector("#user-log-table tbody");
+      tbody.innerHTML = "";
+      logs.filter(l => l.Username === currentUser.Username).forEach(l => {
+        const statusClass = l.Status === "Present" ? "status-present" : "status-absent";
+        const row = `<tr>
+          <td>${l.Date}</td><td>${l.Hours}</td><td>${l.Title}</td><td>${l.Details}</td>
+          <td><span class="${statusClass}">${l.Status}</span></td>
+        </tr>`;
+        tbody.insertAdjacentHTML("beforeend", row);
+      });
+    }
+
+    // ---------- ADMIN DASHBOARD ----------
+    async function loadAdminDashboard() {
+      const res = await fetch(API_URL + "?type=logs");
+      const logs = await res.json();
+      const tbody = document.querySelector("#admin-log-table tbody");
+      tbody.innerHTML = "";
+      logs.forEach(l => {
+        const statusClass = l.Status === "Present" ? "status-present" : "status-absent";
+        const row = `<tr>
+          <td>${l.Timestamp}</td><td>${l.Username}</td><td>${l.Date}</td>
+          <td>${l.Hours}</td><td>${l.Title}</td><td>${l.Details}</td>
+          <td><span class="${statusClass}">${l.Status}</span></td>
+        </tr>`;
+        tbody.insertAdjacentHTML("beforeend", row);
+      });
+
+      // Attendance Summary
+      const summary = {};
+      logs.forEach(l => {
+        if (!summary[l.Username]) summary[l.Username] = {present:0, absent:0};
+        if (l.Status === "Present") summary[l.Username].present++;
+        else summary[l.Username].absent++;
+      });
+
+      let summaryHTML = "<ul>";
+      for (let user in summary) {
+        summaryHTML += `<li><b>${user}</b>: ✅ ${summary[user].present} | ❌ ${summary[user].absent}</li>`;
+      }
+      summaryHTML += "</ul>";
+      document.getElementById("attendance-summary").innerHTML = summaryHTML;
+
+      // Chart: Absences
+      const absences = {};
+      logs.forEach(l => {
+        if (l.Status === "Absent") {
+          absences[l.Username] = (absences[l.Username] || 0) + 1;
+        }
+      });
+      const ctx = document.getElementById("leaveChart").getContext("2d");
+      new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: Object.keys(absences),
+          datasets: [{ label: "Absences", data: Object.values(absences), backgroundColor: "red" }]
+        }
+      });
+    }
+  </script>
+</body>
+</html>
