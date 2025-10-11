@@ -1,228 +1,847 @@
-<!--DAILY LOG SYSTEM-->
-<!DOCTYPE html>
+<!--DAILY LOG SYSTEM
+AUTHOR: NURA
+DATE: 01/10/2025-->
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>INVODES-Daily Log</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>INVODES — Daily Logs</title>
+  <link rel="icon" href="logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="icon" href="logo.png">
   <style>
-    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f5f5f5; }
-    .container { max-width:950px; margin:40px auto; background:#fff; padding:20px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
-    h1, h2, h3 { text-align:center; }
-    form { display:flex; flex-direction:column; gap:12px; }
-    input, textarea, select {
-      padding:10px; border:1px solid #ccc; border-radius:6px; font-size:15px;
-    }
-    button {
-      padding:10px; border:none; border-radius:6px;
-      background:#007BFF; color:#fff; font-size:15px; cursor:pointer; transition:0.3s;
-    }
-    button:hover { background:#0056b3; }
-    .hidden { display:none; }
-    table { width:100%; border-collapse:collapse; margin-top:20px; }
-    th, td { border:1px solid #ddd; padding:8px; text-align:left; font-size:14px; }
-    th { background:#007BFF; color:white; }
-    .logout { float:right; background:#dc3545; }
-    .logout:hover { background:#a71d2a; }
-    canvas { max-width:100%; margin-top:25px; }
-    .status-present { color:white; background:green; padding:3px 6px; border-radius:5px; font-weight:bold; }
-    .status-absent { color:white; background:red; padding:3px 6px; border-radius:5px; font-weight:bold; }
-    .password-toggle { cursor:pointer; font-size:13px; color:#007BFF; margin-top:-8px; text-align:right; }
-    @media(max-width:600px){
-      .container{ margin:15px; padding:15px; }
-      table{ font-size:12px; }
-    }
+    :root{--bg:#f5f7fb;--card:#ffffff;--accent:#2563eb}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;background:var(--bg);color:#0f172a}
+    .app { max-width:1200px;margin:18px auto;padding:16px; }
+    header.appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(90deg,#0ea5e9, #2563eb);color:white;padding:12px;border-radius:10px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .brand .logo{background:white;color:#2563eb;padding:8px 10px;border-radius:7px;font-weight:700}
+    .main{display:grid;grid-template-columns:260px 1fr;gap:16px;margin-top:16px}
+    .sidebar{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(12, 15, 26, 0.06);height:calc(100vh - 150px);overflow:auto}
+    .menu-item{padding:10px;border-radius:8px;cursor:pointer;color:#0f172a}
+    .menu-item:hover,.menu-item.active{background:#eef2ff}
+    .content{min-height:520px}
+    .card{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(12,15,26,0.04)}
+    .small{font-size:13px;color:#475569}
+    .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+    table.min{width:100%;border-collapse:collapse}
+    table.min th, table.min td{padding:8px;border-bottom:1px solid #eef2ff;text-align:left;font-size:13px}
+    .calendar{display:flex;flex-wrap:wrap;gap:6px}
+    .cal-day{padding:10px;border-radius:8px;text-align:center;font-weight:600;font-size:13px;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+    .present{background:#10b981;color:white}
+    .absent{background:#ef4444;color:white}
+    .future{background:#e6e9ee;color:#334155}
+    .muted{color:#64748b}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px}
+    .outline{background:white;border:1px solid #e2e8f0;padding:8px 12px;border-radius:8px}
+    .hidden{display:none}
+    .input { border:1px solid #dbeafe; padding:10px; border-radius:8px; width:100% }
+    .row{display:flex;gap:8px;align-items:center}
+    .field-label{font-size:13px;color:#334155;margin-bottom:6px}
+    @media (max-width:900px){.main{grid-template-columns:1fr} .sidebar{height:auto}}
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Daily Logs-INVODES</h1>
+  <div class="app">
+    <header class="appbar">
+      <div class="brand">
+        <div class="logo">INVODES</div>
+        <div>
+          <div style="font-weight:600">Daily Logs & Attendance</div>
+          <div class="small">One log per day · Admins manage categories & users</div>
+        </div>
+      </div>
 
-    <!-- Login -->
-    <div id="login-section">
-      <h2>Login</h2>
-      <form id="login-form">
-        <input type="text" id="login-username" placeholder="Username" required>
-        <input type="password" id="login-password" placeholder="Password" required>
-        <div class="password-toggle" onclick="togglePassword()">Show Password</div>
-        <button type="submit">Login</button>
-      </form>
-      <p id="login-error" style="color:red;"></p>
-    </div>
+      <div id="topRight" class="hidden" style="display:flex;gap:10px;align-items:center">
+        <div class="small" id="topName"></div>
+        <div class="small muted" id="topRole"></div>
+        <button id="btnRefresh" class="outline">Refresh</button>
+        <button id="btnLogout" class="btn">Logout</button>
+      </div>
+    </header>
 
-    <!-- User Dashboard -->
-    <div id="user-dashboard" class="hidden">
-      <button class="logout" onclick="logout()">Logout</button>
-      <h2>User Dashboard</h2>
-      <form id="work-form">
-        <input type="number" id="work-hours" placeholder="Hours Worked" required>
-        <input type="text" id="work-title" placeholder="Task Title" required>
-        <textarea id="work-details" placeholder="Task Details" required></textarea>
-        <button type="submit">Submit Work Log</button>
-      </form>
-      <h3>Your Work Logs</h3>
-      <table id="user-log-table">
-        <thead>
-          <tr><th>Date</th><th>Hours</th><th>Title</th><th>Details</th><th>Status</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
+    <div class="main">
+      <!-- LEFT: login / menu -->
+      <aside class="sidebar">
+        <!-- LOGIN -->
+        <div id="loginBox" class="card">
+          <h3 class="small" style="font-weight:700;margin-bottom:8px">Sign in</h3>
+          <form id="loginForm" class="space-y-2">
+            <input id="loginUsername" placeholder="Username" class="input" />
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input id="loginPassword" type="password" placeholder="Password" class="input" />
+              <button type="button" id="togglePw" class="outline">Show</button>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" style="flex:1">Login</button>
+              <button id="openChangePw" type="button" class="outline">Change</button>
+            </div>
+            <div id="loginError" class="small muted" style="margin-top:8px"></div>
+          </form>
+        </div>
 
-    <!-- Admin Dashboard -->
-    <div id="admin-dashboard" class="hidden">
-      <button class="logout" onclick="logout()">Logout</button>
-      <h2>Admin Dashboard</h2>
-      <h3>Attendance Summary</h3>
-      <div id="attendance-summary"></div>
-      <h3>All Work Logs</h3>
-      <table id="admin-log-table">
-        <thead>
-          <tr><th>Timestamp</th><th>Username</th><th>Date</th><th>Hours</th><th>Title</th><th>Details</th><th>Status</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <canvas id="leaveChart"></canvas>
+        <!-- CHANGE PASSWORD -->
+        <div id="changeBox" class="card hidden">
+          <h3 class="small" style="font-weight:700;margin-bottom:8px">Change Password</h3>
+          <form id="changeForm" class="space-y-2">
+            <input id="cpUsername" placeholder="Username" class="input" />
+            <input id="cpOld" type="password" placeholder="Current password" class="input" />
+            <input id="cpNew" type="password" placeholder="New password" class="input" />
+            <input id="cpConfirm" type="password" placeholder="Confirm new password" class="input" />
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" style="flex:1">Save</button>
+              <button id="cancelChange" type="button" class="outline">Cancel</button>
+            </div>
+            <div id="changeMsg" class="small muted" style="margin-top:8px"></div>
+          </form>
+        </div>
+
+        <!-- MENU (after login) -->
+        <div id="menuBox" class="hidden" style="margin-top:12px">
+          <div class="small muted" style="margin-bottom:8px">Navigation</div>
+          <div id="menu">
+            <div class="menu-item active" data-target="dash">Dashboard</div>
+            <div class="menu-item" data-target="daily">Daily Log</div>
+            <div class="menu-item" data-target="logs">Logs</div>
+            <div class="menu-item" data-target="attendance">Attendance</div>
+            <div class="menu-item" data-target="reports">Reports</div>
+            <div class="menu-item" data-target="cats" id="menuCats" style="display:none">Categories</div>
+          </div>
+        </div>
+
+        <div class="small muted" style="margin-top:14px">Version: 1.0 · Simple Sheets</div>
+      </aside>
+
+      <!-- RIGHT: content -->
+      <main class="content">
+        <!-- DASHBOARD -->
+        <section id="dash" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2 style="font-weight:700">Dashboard</h2>
+              <div class="small muted">Overview — quick KPIs & charts</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button id="btnAutoRefresh" class="outline">Auto refresh: Off</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="grid-3">
+            <div class="card">
+              <div class="small muted">Total Hours (this month)</div>
+              <div id="kHours" style="font-weight:700;font-size:22px;margin-top:6px">0</div>
+            </div>
+            <div class="card">
+              <div class="small muted">Total Absences</div>
+              <div id="kAbs" style="font-weight:700;font-size:22px;margin-top:6px">0</div>
+            </div>
+            <div class="card">
+              <div class="small muted">Top Performer</div>
+              <div id="kTop" style="font-weight:700;font-size:22px;margin-top:6px">-</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="grid-3">
+            <div class="card">
+              <h4 style="font-weight:700">Attendance %</h4>
+              <canvas id="chartAttendance" height="140"></canvas>
+            </div>
+            <div class="card">
+              <h4 style="font-weight:700">Hours Trend (recent)</h4>
+              <canvas id="chartHours" height="140"></canvas>
+            </div>
+            <div class="card">
+              <h4 style="font-weight:700">Workload by Category</h4>
+              <canvas id="chartCategory" height="140"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- DAILY -->
+        <section id="daily" class="card hidden" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2 style="font-weight:700">Daily Log</h2>
+              <div class="small muted">Submit one log per day</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="small muted" id="todayLabel"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <form id="dailyForm">
+              <div style="display:grid;grid-template-columns:1fr 120px;gap:12px;">
+                <div>
+                  <div class="field-label">Title</div>
+                  <input id="logTitle" class="input" placeholder="Short title" />
+                </div>
+                <div>
+                  <div class="field-label">Hours</div>
+                  <input id="logHours" class="input" type="number" min="0" step="0.5" />
+                </div>
+              </div>
+
+              <div style="margin-top:12px">
+                <div class="field-label">Details</div>
+                <textarea id="logDescription" class="input" rows="4" placeholder="Describe your work"></textarea>
+              </div>
+
+              <div style="margin-top:12px;display:flex;gap:12px;align-items:center">
+                <div style="flex:1">
+                  <div class="field-label">Category</div>
+                  <select id="logCategory" class="input">
+                    <option value="">-- Select Category --</option>
+                  </select>
+                </div>
+                <div style="width:160px">
+                  <div class="field-label">Status</div>
+                  <select id="logStatus" class="input">
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="margin-top:12px;display:flex;gap:8px">
+                <button id="submitLogBtn" class="btn">Submit Log</button>
+                <button id="deleteToday" type="button" class="outline">Delete Today</button>
+              </div>
+              <div id="logMessage" class="small muted" style="margin-top:8px"></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- LOGS -->
+        <section id="logs" class="card hidden" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2 style="font-weight:700">All Logs</h2>
+              <div class="small muted">Search and filter</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="filterUser" placeholder="User (admin)" class="input" style="width:220px" />
+              <input id="filterFrom" type="date" class="input" style="width:160px" />
+              <input id="filterTo" type="date" class="input" style="width:160px" />
+              <select id="filterStatus" class="input" style="width:120px">
+                <option value="all">All</option><option value="Present">Present</option><option value="Absent">Absent</option>
+              </select>
+              <button id="btnFilter" class="btn">Filter</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;overflow:auto">
+            <table class="min" id="logsTable">
+              <thead><tr><th>Time</th><th>User</th><th>Date</th><th>Hrs</th><th>Title</th><th>Category</th><th>Status</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ATTENDANCE calendar (full) -->
+        <section id="attendance" class="card hidden" style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><h2 style="font-weight:700">Attendance Calendar</h2><div class="small muted">Monthly heatmap</div></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button id="prevMonth" class="outline">◀</button>
+              <div id="monthLabel" class="small muted"></div>
+              <button id="nextMonth" class="outline">▶</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="calendar" id="attendanceCalendar"></div>
+            <div style="margin-top:12px" id="userAbsences" class="small muted"></div>
+          </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="reports" class="card hidden" style="margin-top:12px">
+          <h2 style="font-weight:700">Reports</h2>
+          <div class="small muted">Download CSV reports</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="downloadMyReport" class="btn">Download my monthly CSV</button>
+            <button id="downloadTeamReport" class="btn hidden" id="teamReportBtn">Download team CSV</button>
+          </div>
+        </section>
+
+        <!-- CATEGORIES (admin) -->
+        <section id="cats" class="card hidden" style="margin-top:12px">
+          <h2 style="font-weight:700">Categories</h2>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="newCat" placeholder="New category" class="input" />
+            <button id="addCat" class="btn">Add</button>
+          </div>
+          <div id="catList" style="margin-top:12px"></div>
+          <h3>User Attendance (This Month)</h3>
+<table id="adminAttendanceTable" border="1" style="width:100%; text-align:center;">
+  <tr><th>User</th><th>Present</th><th>Absent</th></tr>
+</table>
+<h2 class="text-lg font-bold mt-4">Monthly Attendance</h2>
+<table id="attendanceTable" class="table-auto w-full border border-gray-200 mt-2 text-sm">
+  <thead>
+    <tr class="bg-gray-100">
+      <th class="px-2 py-1 border">Username</th>
+      <th class="px-2 py-1 border">Present</th>
+      <th class="px-2 py-1 border">Absent</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+<h2 class="text-lg font-bold mt-4">Attendance Heatmap</h2>
+<canvas id="attendanceHeatmap" height="200"></canvas>
+
+        </section>
+
+      </main>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbziBbxNfUTC3U0qcHV7DEMu4A85cOI-tmoe7NI1agRiMPIRhjuSJMuwHwYf5nukwJfx/exec";
-    let currentUser = null;
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbxMlU6NcBUh_kmzDPgNWuh4bUR_INHetRBsXPpNsXwcySpHbVmRaaghLyYdBLkhL69XBQ/exec";
 
-    // Toggle Password
-    function togglePassword() {
-      const passField = document.getElementById("login-password");
-      const toggle = document.querySelector(".password-toggle");
-      if (passField.type === "password") {
-        passField.type = "text";
-        toggle.textContent = "Hide Password";
-      } else {
-        passField.type = "password";
-        toggle.textContent = "Show Password";
-      }
-    }
+  // ===== STATE =====
+  var currentUser = null; // username string
+  var currentRole = null;
+  var cats = ["General"];
+  var allAdminLogs = [];
+  var charts = {};
+  var autoRefresh = false;
+  var autoTimer = null;
+  var currentDisplayMonth = new Date().getMonth();
+  var currentDisplayYear = new Date().getFullYear();
 
-    // ---------- LOGIN ----------
-    document.getElementById("login-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const username = document.getElementById("login-username").value.trim();
-      const password = document.getElementById("login-password").value.trim();
+  // ===== DOM refs & helpers =====
+  var loginBox = document.getElementById('loginBox');
+  var changeBox = document.getElementById('changeBox');
+  var menuBox = document.getElementById('menuBox');
+  var topRight = document.getElementById('topRight');
+  var loginForm = document.getElementById('loginForm');
+  var loginError = document.getElementById('loginError');
+  var togglePw = document.getElementById('togglePw');
+  var openChangePw = document.getElementById('openChangePw');
+  var changeForm = document.getElementById('changeForm');
+  var changeMsg = document.getElementById('changeMsg');
 
-      const res = await fetch(API_URL + "?type=users");
-      const users = await res.json();
-      const user = users.find(u => u.Username === username && u.Password === password);
+  function escapeHtml(s){ if (s === null || s === undefined) return ''; return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]); }); }
 
-      if (!user) {
-        document.getElementById("login-error").textContent = "Invalid username or password";
-        return;
-      }
+  function showSection(id){
+    var secs = document.querySelectorAll('main .card, main section');
+    for (var i=0;i<secs.length;i++){ secs[i].classList.add('hidden'); }
+    var sec = document.getElementById(id);
+    if (sec) sec.classList.remove('hidden');
+    if (id === 'dash') loadDashboard();
+    if (id === 'daily') loadDailyView();
+    if (id === 'logs') loadAdminLogs();
+    if (id === 'attendance') renderAttendanceCalendar(currentDisplayYear, currentDisplayMonth);
+    if (id === 'cats') renderCategories();
+  }
 
-      currentUser = user;
-      document.getElementById("login-section").classList.add("hidden");
-      if (user.Role === "admin") {
-        loadAdminDashboard();
-        document.getElementById("admin-dashboard").classList.remove("hidden");
-      } else {
-        loadUserDashboard();
-        document.getElementById("user-dashboard").classList.remove("hidden");
-      }
+  document.querySelectorAll('#menu .menu-item').forEach(function(mi){
+    mi.addEventListener('click', function(ev){
+      document.querySelectorAll('#menu .menu-item').forEach(function(x){ x.classList.remove('active'); });
+      ev.currentTarget.classList.add('active');
+      showSection(ev.currentTarget.dataset.target);
     });
-
-    function logout() {
-      currentUser = null;
-      document.getElementById("login-section").classList.remove("hidden");
-      document.getElementById("user-dashboard").classList.add("hidden");
-      document.getElementById("admin-dashboard").classList.add("hidden");
-    }
-document.getElementById("work-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const hours = document.getElementById("work-hours").value;
-  const title = document.getElementById("work-title").value;
-  const details = document.getElementById("work-details").value;
-
-  await fetch(API_URL, {
-    method: "POST",
-    body: JSON.stringify({ 
-      username: currentUser.Username,
-      hours,
-      title,
-      details
-    })
   });
 
-  loadUserDashboard();
-  e.target.reset();
-});
-
-    // ---------- USER DASHBOARD ----------
-
-
-
-    async function loadUserDashboard() {
-      const res = await fetch(API_URL + "?type=logs");
-      const logs = await res.json();
-      const tbody = document.querySelector("#user-log-table tbody");
-      tbody.innerHTML = "";
-      logs.filter(l => l.Username === currentUser.Username).forEach(l => {
-        const statusClass = l.Status === "Present" ? "status-present" : "status-absent";
-        const row = `<tr>
-          <td>${l.Date}</td><td>${l.Hours}</td><td>${l.Title}</td><td>${l.Details}</td>
-          <td><span class="${statusClass}">${l.Status}</span></td>
-        </tr>`;
-        tbody.insertAdjacentHTML("beforeend", row);
-      });
+  // ===== NETWORK helper =====
+  function postAction(params, cb){
+    // uses application/x-www-form-urlencoded (safe)
+    var body = new URLSearchParams();
+    for (var k in params) {
+      body.append(k, params[k]);
     }
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    })
+    .then(function(res){ return res.json(); })
+    .then(function(j){ cb(null, j); })
+    .catch(function(err){ cb(err); });
+  }
 
-    // ---------- ADMIN DASHBOARD ----------
-    async function loadAdminDashboard() {
-      const res = await fetch(API_URL + "?type=logs");
-      const logs = await res.json();
-      const tbody = document.querySelector("#admin-log-table tbody");
-      tbody.innerHTML = "";
-      logs.forEach(l => {
-        const statusClass = l.Status === "Present" ? "status-present" : "status-absent";
-        const row = `<tr>
-          <td>${l.Timestamp}</td><td>${l.Username}</td><td>${l.Date}</td>
-          <td>${l.Hours}</td><td>${l.Title}</td><td>${l.Details}</td>
-          <td><span class="${statusClass}">${l.Status}</span></td>
-        </tr>`;
-        tbody.insertAdjacentHTML("beforeend", row);
-      });
+  function showError(msg, time){
+    loginError.textContent = msg;
+    setTimeout(function(){ loginError.textContent = ''; }, time || 4000);
+  }
 
-      // Attendance Summary
-      const summary = {};
-      logs.forEach(l => {
-        if (!summary[l.Username]) summary[l.Username] = {present:0, absent:0};
-        if (l.Status === "Present") summary[l.Username].present++;
-        else summary[l.Username].absent++;
-      });
+  // ===== AUTH =====
+  togglePw.addEventListener('click', function(){
+    var el = document.getElementById('loginPassword') || document.querySelector('#loginBox input[type="password"]');
+    if (!el) return;
+    if (el.type === 'password'){ el.type = 'text'; togglePw.textContent = 'Hide'; } else { el.type = 'password'; togglePw.textContent = 'Show'; }
+  });
 
-      let summaryHTML = "<ul>";
-      for (let user in summary) {
-        summaryHTML += `<li><b>${user}</b>: ✅ ${summary[user].present} | ❌ ${summary[user].absent}</li>`;
+  loginForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var u = document.getElementById('loginUsername').value.trim();
+    var p = document.getElementById('loginPassword').value.trim();
+    if (!u || !p) return showError('Enter username & password');
+    postAction({ action: 'login', username: u, password: p }, function(err, res){
+      if (err || !res) return showError('Server error');
+      if (!res.success) return showError(res.message || 'Login failed');
+      currentUser = u;
+      currentRole = res.role || 'user';
+      document.getElementById('topName').textContent = res.displayName || u;
+      document.getElementById('topRole').textContent = currentRole;
+      loginBox.classList.add('hidden');
+      menuBox.classList.remove('hidden');
+      topRight.classList.remove('hidden');
+      if (currentRole === 'admin') {
+        document.getElementById('menuCats').style.display = 'block';
+        document.getElementById('downloadTeamReport').classList.remove('hidden');
       }
-      summaryHTML += "</ul>";
-      document.getElementById("attendance-summary").innerHTML = summaryHTML;
+      loadCategories(function(){ showSection('dash'); refreshAll(); });
+    });
+  });
 
-      // Chart: Absences
-      const absences = {};
-      logs.forEach(l => {
-        if (l.Status === "Absent") {
-          absences[l.Username] = (absences[l.Username] || 0) + 1;
+  document.getElementById('btnLogout').addEventListener('click', function(){ location.reload(); });
+  openChangePw.addEventListener('click', function(){ loginBox.classList.add('hidden'); changeBox.classList.remove('hidden'); document.getElementById('cpUsername').value = document.getElementById('loginUsername').value || ''; });
+  document.getElementById('cancelChange').addEventListener('click', function(){ changeBox.classList.add('hidden'); loginBox.classList.remove('hidden'); changeMsg.textContent = ''; });
+
+  changeForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var username = document.getElementById('cpUsername').value.trim();
+    var oldPw = document.getElementById('cpOld').value;
+    var newPw = document.getElementById('cpNew').value;
+    var confirm = document.getElementById('cpConfirm').value;
+    if (!username || !oldPw || !newPw) return changeMsg.textContent = "Complete fields";
+    if (newPw !== confirm) return changeMsg.textContent = "Passwords don't match";
+    postAction({ action: 'changePassword', username: username, oldPassword: oldPw, newPassword: newPw }, function(err, res){
+      if (err || !res) { changeMsg.textContent = "Server error"; return; }
+      changeMsg.textContent = (res.success) ? "Password changed" : (res.message || "Failed");
+    });
+  });
+function loadAllAttendance() {
+  fetch(scriptURL, {
+    method: "POST",
+    body: JSON.stringify({ action: "getAllAttendance" }),
+    headers: { "Content-Type": "application/json" }
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (!data.success) return;
+
+    // Fill attendance table
+    let tbody = document.querySelector("#attendanceTable tbody");
+    tbody.innerHTML = "";
+    data.attendance.forEach(u => {
+      tbody.innerHTML += `
+        <tr>
+          <td class="border px-2 py-1">${u.username}</td>
+          <td class="border px-2 py-1">${u.present}</td>
+          <td class="border px-2 py-1">${u.absent}</td>
+        </tr>`;
+    });
+
+    // Attendance Heatmap (per user stacked bar)
+    const labels = data.attendance.map(u => u.username);
+    const present = data.attendance.map(u => u.present);
+    const absent = data.attendance.map(u => u.absent);
+
+    if (charts.att) charts.att.destroy();
+    charts.att = new Chart(document.getElementById("attendanceHeatmap"), {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [
+          { label: "Present", data: present, backgroundColor: "#16a34a" },
+          { label: "Absent", data: absent, backgroundColor: "#dc2626" }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { stacked: true },
+        scales: { x: { stacked: true }, y: { stacked: true } }
+      }
+    });
+  });
+}
+
+  // ===== CATEGORIES =====
+  function loadCategories(cb){
+    postAction({ action: 'getAdminData' }, function(err, res){
+      if (!err && res && res.success && Array.isArray(res.categories)) {
+        // flatten categories if nested arrays
+        var flat = [];
+        for (var i=0;i<res.categories.length;i++){
+          var v = res.categories[i];
+          if (Array.isArray(v)) { for (var j=0;j<v.length;j++){ if (v[j]) flat.push(v[j]); } }
+          else if (v) flat.push(v);
         }
-      });
-      const ctx = document.getElementById("leaveChart").getContext("2d");
-      new Chart(ctx, {
-        type: "bar",
-        data: {
-          labels: Object.keys(absences),
-          datasets: [{ label: "Absences", data: Object.values(absences), backgroundColor: "red" }]
-        }
-      });
+        if (flat.length) cats = flat;
+      }
+      renderCategories();
+      if (cb) cb();
+    });
+  }
+
+  function renderCategories(){
+    var sel = document.getElementById('logCategory');
+    if (!sel) return;
+    var html = '<option value="">-- Select Category --</option>';
+    for (var i=0;i<cats.length;i++) html += '<option value="'+escapeHtml(cats[i])+'">'+escapeHtml(cats[i])+'</option>';
+    sel.innerHTML = html;
+    var cl = document.getElementById('catList');
+    if (!cl) return;
+    var out = '';
+    for (var i=0;i<cats.length;i++){
+      out += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;border:1px solid #eef2ff;border-radius:8px;margin-bottom:6px">'+escapeHtml(cats[i])+'<div><button data-idx="'+i+'" class="editCat outline">Edit</button><button data-idx="'+i+'" class="delCat outline">Del</button></div></div>';
     }
-  </script>
+    cl.innerHTML = out;
+    cl.querySelectorAll('.delCat').forEach(function(b){
+      b.addEventListener('click', function(ev){
+        var idx = parseInt(ev.currentTarget.dataset.idx,10);
+        var row = idx+1;
+        postAction({ action:'manageCategory', actionType:'delete', row: row }, function(){ cats.splice(idx,1); renderCategories(); });
+      });
+    });
+    cl.querySelectorAll('.editCat').forEach(function(b){
+      b.addEventListener('click', function(ev){
+        var idx = parseInt(ev.currentTarget.dataset.idx,10);
+        var newVal = prompt('Edit category', cats[idx]);
+        if (!newVal) return;
+        var row = idx+1;
+        postAction({ action:'manageCategory', actionType:'edit', row: row, value: newVal }, function(){ cats[idx] = newVal; renderCategories(); });
+      });
+    });
+  }
+
+  document.getElementById('addCat').addEventListener('click', function(){
+    var v = document.getElementById('newCat').value.trim();
+    if (!v) return;
+    postAction({ action:'manageCategory', actionType:'add', value:v }, function(){ cats.push(v); document.getElementById('newCat').value=''; renderCategories(); });
+  });
+
+  // ===== SUBMIT LOG (enforce one per day) =====
+  document.getElementById('dailyForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (!currentUser) return alert('Login first');
+    var hours = document.getElementById('logHours').value;
+    var title = document.getElementById('logTitle').value.trim();
+    var details = document.getElementById('logDescription').value.trim();
+    var category = document.getElementById('logCategory').value || 'General';
+    var status = document.getElementById('logStatus').value || 'Present';
+    if (!title || !details || hours === '') { document.getElementById('logMessage').textContent = 'Fill all fields'; setTimeout(function(){ document.getElementById('logMessage').textContent=''; },3000); return; }
+
+    // prepare date in yyyy-mm-dd
+    var now = new Date();
+    var yyyy = now.getFullYear();
+    var mm = ("0" + (now.getMonth()+1)).slice(-2);
+    var dd = ("0" + now.getDate()).slice(-2);
+    var date = yyyy + '-' + mm + '-' + dd;
+
+    postAction({
+      action: 'submitLog',
+      username: currentUser,
+      date: date,
+      hours: hours,
+      title: title,
+      details: details,
+      category: category,
+      status: status
+    }, function(err, res){
+      if (err || !res) { document.getElementById('logMessage').textContent = 'Server error'; return; }
+      if (!res.success) { document.getElementById('logMessage').textContent = res.message || 'Save failed'; return; }
+      document.getElementById('logMessage').textContent = res.message || 'Saved';
+      refreshAll();
+      setTimeout(function(){ document.getElementById('logMessage').textContent=''; },2000);
+    });
+  });
+
+  document.getElementById('deleteToday').addEventListener('click', function(){
+    if (!confirm('Delete today\'s log? This will remove the sheet row.')) return;
+    postAction({ action:'deleteToday', username: currentUser }, function(err, res){
+      if (err || !res || !res.success) return alert((res && res.message) || 'Delete failed');
+      alert('Deleted');
+      refreshAll();
+    });
+  });
+function loadAdminAttendance() {
+  postAction({ action: "getAllAttendance" }, function(err, res){
+    if (err || !res.success) {
+      console.error(res && res.message);
+      return;
+    }
+
+    const table = document.getElementById("adminAttendanceTable");
+    table.innerHTML = `
+      <tr>
+        <th>User</th>
+        <th>Present</th>
+        <th>Absent</th>
+      </tr>
+    `;
+
+    res.attendance.forEach(a => {
+      table.innerHTML += `
+        <tr>
+          <td>${a.username}</td>
+          <td style="color:green;">${a.present}</td>
+          <td style="color:red;">${a.absent}</td>
+        </tr>
+      `;
+    });
+  });
+}
+
+  // ===== FETCH & RENDER =====
+  function refreshAll(){
+    if (!currentUser) return;
+    // user logs
+    postAction({ action:'getUserLogs', username: currentUser }, function(err, userRes){
+      if (err || !userRes || !userRes.success) return;
+      var rawLogs = userRes.logs || [];
+      var logs = rawLogs.map(function(r){
+        // array row -> object mapping based on expected columns
+        if (Array.isArray(r)) {
+          return { Timestamp: r[0], Username: r[1], Date: r[2], Hours: r[3], Title: r[4], Details: r[5], Category: r[6], Status: r[7] || 'Present' };
+        } else {
+          return r;
+        }
+      }).sort(function(a,b){ return new Date(b.Date) - new Date(a.Date); });
+      window.userLogs = logs;
+      renderUserViews();
+
+      // if admin, fetch admin data afterwards
+      if (currentRole === 'admin') {
+        postAction({ action:'getAdminData' }, function(err2, adminRes){
+          if (!err2 && adminRes && adminRes.success) {
+            var raw = adminRes.logs || [];
+            var adminLogs = raw.map(function(r){ return Array.isArray(r) ? { Timestamp:r[0], Username:r[1], Date:r[2], Hours:r[3], Title:r[4], Details:r[5], Category:r[6], Status:r[7]||'Present' } : r; });
+            allAdminLogs = adminLogs;
+            renderAdminViews(adminLogs, adminRes.users || [], (adminRes.categories||[]));
+            if (adminRes.categories && Array.isArray(adminRes.categories)) { cats = adminRes.categories.flat ? adminRes.categories.flat().filter(Boolean) : adminRes.categories; renderCategories(); }
+          }
+        });
+      }
+    });
+  }
+
+  function renderUserViews(){
+    var mine = window.userLogs || [];
+    var todayStr = (new Date()).toISOString().slice(0,10);
+    var todayLog = mine.find(function(x){ return x.Date === todayStr; });
+    if (todayLog){
+      document.getElementById('logHours').value = todayLog.Hours;
+      document.getElementById('logTitle').value = todayLog.Title;
+      document.getElementById('logDescription').value = todayLog.Details;
+      document.getElementById('logCategory').value = todayLog.Category || '';
+      document.getElementById('logStatus').value = todayLog.Status || 'Present';
+      document.getElementById('submitLogBtn').textContent = 'Already submitted';
+      document.getElementById('submitLogBtn').disabled = true;
+    } else {
+      document.getElementById('logHours').value = '';
+      document.getElementById('logTitle').value = '';
+      document.getElementById('logDescription').value = '';
+      document.getElementById('logCategory').value = '';
+      document.getElementById('logStatus').value = 'Present';
+      document.getElementById('submitLogBtn').disabled = false;
+      document.getElementById('submitLogBtn').textContent = 'Submit Log';
+    }
+
+    // small logs table (user)
+    var rows = (mine.slice(0,30).map(function(r){ return '<tr><td>'+escapeHtml(r.Timestamp||'')+'</td><td>'+escapeHtml(r.Username)+'</td><td>'+escapeHtml(r.Date)+'</td><td>'+escapeHtml(r.Hours)+'</td><td>'+escapeHtml(r.Title||'')+'</td><td>'+escapeHtml(r.Category||'')+'</td><td>'+escapeHtml(r.Status||'')+'</td></tr>'; })).join('');
+    var tbody = document.querySelector('#logsTable tbody');
+    if (tbody) tbody.innerHTML = rows;
+
+    // attendance calendar (user view)
+    renderAttendanceCalendar(currentDisplayYear, currentDisplayMonth);
+
+    // user absences listing
+    loadUserAbsences();
+
+    // dashboard charts
+    renderDashboardFromUserLogs();
+  }
+
+  function renderDashboardFromUserLogs(){
+    var nowMonth = (new Date()).toISOString().slice(0,7);
+    var monthLogs = (window.userLogs||[]).filter(function(r){ return (r.Date||'').startsWith(nowMonth); });
+    var totalHours = monthLogs.reduce(function(s,r){ return s + Number(r.Hours||0); }, 0);
+    var absences = monthLogs.filter(function(r){ return r.Status === 'Absent'; }).length;
+    document.getElementById('kHours').textContent = totalHours;
+    document.getElementById('kAbs').textContent = absences;
+    document.getElementById('kTop').textContent = currentUser;
+
+    // Attendance pie
+    var presentCount = monthLogs.filter(function(r){ return r.Status==='Present'; }).length;
+    var absentCount = (new Date()).getDate() - presentCount;
+    if (charts.att) charts.att.destroy && charts.att.destroy();
+    charts.att = new Chart(document.getElementById('chartAttendance').getContext('2d'), { type:'doughnut', data:{ labels:['Present','Absent'], datasets:[{ data:[presentCount, absentCount] }] } });
+
+    // category distribution
+    var byCat = {};
+    monthLogs.forEach(function(r){ byCat[r.Category] = (byCat[r.Category]||0) + Number(r.Hours||0); });
+    var labels = Object.keys(byCat);
+    var values = Object.values(byCat);
+    if (charts.cat) charts.cat.destroy && charts.cat.destroy();
+    charts.cat = new Chart(document.getElementById('chartCategory').getContext('2d'), { type:'bar', data:{ labels: labels, datasets:[{ label:'Hours', data: values }] } });
+
+    // hours trend
+    var userLogs = window.userLogs || [];
+    var sliced = userLogs.slice(0,20).reverse();
+    var trendLabels = sliced.map(function(r){ return r.Date; });
+    var trendData = sliced.map(function(r){ return Number(r.Hours||0); });
+    if (charts.hrs) charts.hrs.destroy && charts.hrs.destroy();
+    charts.hrs = new Chart(document.getElementById('chartHours').getContext('2d'), { type:'line', data:{ labels:trendLabels, datasets:[{ label:'Hours', data:trendData, fill:false }] } });
+  }
+
+  // ===== ADMIN VIEWS =====
+  function renderAdminViews(adminLogs, usersData, categoriesData){
+    var nowMonth = (new Date()).toISOString().slice(0,7);
+    var monthLogs = adminLogs.filter(function(r){ return (r.Date||'').startsWith(nowMonth); });
+    var totalHours = monthLogs.reduce(function(s,r){ return s + Number(r.Hours||0); }, 0);
+    var absences = monthLogs.filter(function(r){ return r.Status === 'Absent'; }).length;
+    var byUserHours = {};
+    monthLogs.forEach(function(r){ byUserHours[r.Username] = (byUserHours[r.Username]||0) + Number(r.Hours||0); });
+    var topArr = Object.keys(byUserHours).map(function(u){ return [u, byUserHours[u]]; }).sort(function(a,b){ return b[1]-a[1]; });
+    var top = topArr.length ? topArr[0] : null;
+    document.getElementById('kHours').textContent = totalHours;
+    document.getElementById('kAbs').textContent = absences;
+    document.getElementById('kTop').textContent = top ? (top[0] + ' ('+top[1]+'h)') : '-';
+
+    var presentCount = adminLogs.filter(function(r){ return r.Status === 'Present'; }).length;
+    var absentCount = adminLogs.filter(function(r){ return r.Status === 'Absent'; }).length;
+    if (charts.attAdmin) charts.attAdmin.destroy && charts.attAdmin.destroy();
+    charts.attAdmin = new Chart(document.getElementById('chartAttendance').getContext('2d'), { type:'doughnut', data:{ labels:['Present','Absent'], datasets:[{ data:[presentCount, absentCount] }] } });
+
+    var byCat = {};
+    adminLogs.forEach(function(r){ byCat[r.Category] = (byCat[r.Category]||0) + Number(r.Hours||0); });
+    if (charts.catAdmin) charts.catAdmin.destroy && charts.catAdmin.destroy();
+    charts.catAdmin = new Chart(document.getElementById('chartCategory').getContext('2d'), { type:'bar', data:{ labels:Object.keys(byCat), datasets:[{ data:Object.values(byCat) }] } });
+
+    var tbody = document.querySelector('#logsTable tbody');
+    tbody.innerHTML = adminLogs.map(function(r){ return '<tr><td>'+escapeHtml(r.Timestamp||'')+'</td><td>'+escapeHtml(r.Username)+'</td><td>'+escapeHtml(r.Date)+'</td><td>'+escapeHtml(r.Hours)+'</td><td>'+escapeHtml(r.Title||'')+'</td><td>'+escapeHtml(r.Category||'')+'</td><td>'+escapeHtml(r.Status||'')+'</td></tr>'; }).join('');
+  }
+
+  function loadAdminLogs(){ if (currentRole !== 'admin') return; renderAdminViews(allAdminLogs || []); }
+
+  // ===== ATTENDANCE calendar =====
+  document.getElementById('prevMonth').addEventListener('click', function(){ currentDisplayMonth--; if (currentDisplayMonth < 0) { currentDisplayMonth = 11; currentDisplayYear--; } renderAttendanceCalendar(currentDisplayYear, currentDisplayMonth); });
+  document.getElementById('nextMonth').addEventListener('click', function(){ currentDisplayMonth++; if (currentDisplayMonth > 11) { currentDisplayMonth = 0; currentDisplayYear++; } renderAttendanceCalendar(currentDisplayYear, currentDisplayMonth); });
+
+  function renderAttendanceCalendar(year, month){
+    // month is 0-based
+    var cal = document.getElementById("attendanceCalendar");
+    cal.innerHTML = "";
+    var monthLabel = document.getElementById("monthLabel");
+    var monthName = new Date(year, month).toLocaleString("default", { month: "long", year: "numeric" });
+    monthLabel.textContent = monthName;
+
+    // get attendance for current user (we rely on backend to return absentDates & present)
+    postAction({ action:'getAttendance', username: currentUser, year: year, month: month+1 }, function(err, res){
+      if (!res || !res.success) {
+        // still render blanks
+        buildCalendarUI([], year, month);
+        return;
+      }
+      var absentDates = res.absentDates || [];
+      var presentSet = {};
+      for (var i=0;i< (res.presentDates || []).length;i++){ presentSet[res.presentDates[i]] = true; }
+      buildCalendarUI(absentDates, year, month, presentSet);
+    });
+    loadAllAttendance();
+  }
+
+  function buildCalendarUI(absentDates, year, month, presentSet) {
+    presentSet = presentSet || {};
+    var cal = document.getElementById("attendanceCalendar");
+    cal.innerHTML = "";
+    var daysInMonth = new Date(year, month+1, 0).getDate();
+    var today = new Date();
+    for (var d=1; d<=daysInMonth; d++){
+      var mm = ("0" + (month+1)).slice(-2);
+      var dd = ("0" + d).slice(-2);
+      var ds = year + "-" + mm + "-" + dd;
+      var div = document.createElement('div');
+      div.className = 'cal-day';
+      div.textContent = d;
+
+      // future days (relative to today) should be gray
+      var isFuture = (year > today.getFullYear()) || (year === today.getFullYear() && month > today.getMonth()) || (year === today.getFullYear() && month === today.getMonth() && d > today.getDate());
+      if (presentSet[ds]) {
+        div.classList.add('present');
+      } else if (!isFuture && absentDates.indexOf(ds) !== -1) {
+        div.classList.add('absent');
+      } else if (isFuture) {
+        div.classList.add('future');
+      } else {
+        div.classList.add('present');
+      }
+      cal.appendChild(div);
+    }
+
+    // userAbsences summary
+    var userAbsences = document.getElementById('userAbsences');
+    if (!absentDates || absentDates.length === 0) userAbsences.textContent = 'No absences this month.';
+    else userAbsences.textContent = 'You were absent on: ' + absentDates.join(', ');
+  }
+
+  function loadUserAbsences(){
+    if (!currentUser) return;
+    postAction({ action:'getAttendance', username: currentUser }, function(err, res){
+      if (!res || !res.success) { document.getElementById('userAbsences').textContent = ''; return; }
+      var absentDates = res.absentDates || [];
+      if (absentDates.length === 0) document.getElementById('userAbsences').textContent = 'No absences this month.';
+      else document.getElementById('userAbsences').textContent = 'You were absent on: ' + absentDates.join(', ');
+    });
+  }
+
+  // ===== REPORTS =====
+  document.getElementById('downloadMyReport').addEventListener('click', function(){
+    if (!window.userLogs || !window.userLogs.length) return alert('No logs');
+    var keys = ["Timestamp","Username","Date","Hours","Title","Details","Category","Status"];
+    var rows = [keys.join(',')].concat(window.userLogs.map(function(r){ return keys.map(function(k){ return '"' + String(r[k]||'').replace(/"/g,'""') + '"'; }).join(','); }));
+    var blob = new Blob([rows.join("\n")], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href=url; a.download = (currentUser || 'report') + '_report.csv'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('downloadTeamReport').addEventListener('click', function(){
+    if (currentRole!=='admin') return alert('Admin only');
+    if (!allAdminLogs || !allAdminLogs.length) return alert('No logs');
+    var keys = Object.keys(allAdminLogs[0]||{});
+    var rows = [keys.join(',')].concat(allAdminLogs.map(function(r){ return keys.map(function(k){ return '"' + String(r[k]||'').replace(/"/g,'""') + '"'; }).join(','); }));
+    var blob = new Blob([rows.join("\n")], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href=url; a.download = 'team_report.csv'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  // ===== FILTERS =====
+  document.getElementById('btnFilter').addEventListener('click', function(){
+    if (currentRole !== 'admin') { alert('Admin only'); return; }
+    var u = document.getElementById('filterUser').value.trim();
+    var from = document.getElementById('filterFrom').value;
+    var to = document.getElementById('filterTo').value;
+    var status = document.getElementById('filterStatus').value;
+    var filtered = (allAdminLogs || []).slice();
+    if (u) filtered = filtered.filter(function(r){ return (r.Username||'').toLowerCase().indexOf(u.toLowerCase()) !== -1; });
+    if (from) filtered = filtered.filter(function(r){ return r.Date >= from; });
+    if (to) filtered = filtered.filter(function(r){ return r.Date <= to; });
+    if (status !== 'all') filtered = filtered.filter(function(r){ return r.Status === status; });
+    renderAdminViews(filtered);
+  });
+
+  // REFRESH & AUTO
+  document.getElementById('btnRefresh').addEventListener('click', function(){ refreshAll(); });
+  document.getElementById('btnAutoRefresh').addEventListener('click', function(){
+    autoRefresh = !autoRefresh;
+    document.getElementById('btnAutoRefresh').textContent = 'Auto refresh: ' + (autoRefresh ? 'On' : 'Off');
+    if (autoRefresh) { autoTimer = setInterval(refreshAll, 30000); } else { clearInterval(autoTimer); }
+  });
+
+  function loadDashboard(){ refreshAll(); }
+  function loadDailyView(){ document.getElementById('todayLabel').textContent = 'Today: ' + new Date().toLocaleDateString(); refreshAll(); }
+
+  // initial startup
+  (function startup(){ showSection('dash'); })();
+
+</script>
 </body>
 </html>
-
